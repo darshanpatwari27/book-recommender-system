@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Book Recommender — Recommend</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700;900&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+
+<style>
+  :root {
+    --bg-deep:       #080d14;
+    --bg-card:       #0e1620;
+    --bg-card-hover: #121d2e;
+    --accent:        #e8a838;
+    --accent-soft:   rgba(232,168,56,0.12);
+    --teal:          #22d3c8;
+    --teal-soft:     rgba(34,211,200,0.10);
+    --text-bright:   #f0f4ff;
+    --text-mid:      #8fa3bf;
+    --text-dim:      #4d637a;
+    --border:        rgba(255,255,255,0.06);
+    --glow-gold:     0 0 32px rgba(232,168,56,0.25);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg-deep);
+    font-family: 'DM Sans', sans-serif;
+    color: var(--text-bright);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 80% 60% at 15% 10%, rgba(34,211,200,0.055) 0%, transparent 60%),
+      radial-gradient(ellipse 60% 50% at 85% 80%, rgba(232,168,56,0.07) 0%, transparent 55%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ── Navbar ── */
+  .navbar {
+    background: rgba(8,13,20,0.88);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 0;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .navbar-brand {
+    font-family: 'Playfair Display', serif;
+    font-weight: 700;
+    font-size: 20px;
+    color: var(--text-bright) !important;
+    letter-spacing: 0.02em;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .brand-icon {
+    width: 34px; height: 34px;
+    background: linear-gradient(135deg, var(--accent), #c87d14);
+    border-radius: 8px;
+    display: grid;
+    place-items: center;
+    font-size: 17px;
+    box-shadow: var(--glow-gold);
+  }
+
+  .nav-link {
+    color: var(--text-mid) !important;
+    font-size: 14px;
+    font-weight: 500;
+    letter-spacing: 0.03em;
+    padding: 6px 14px !important;
+    border-radius: 6px;
+    transition: color 0.2s, background 0.2s;
+  }
+
+  .nav-link:hover { color: var(--text-bright) !important; background: var(--accent-soft); }
+  .nav-link.active { color: var(--accent) !important; }
+
+  /* ── Hero ── */
+  .hero {
+    position: relative;
+    z-index: 1;
+    padding: 56px 0 28px;
+  }
+
+  .hero-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    background: var(--teal-soft);
+    border: 1px solid rgba(34,211,200,0.25);
+    border-radius: 100px;
+    padding: 5px 14px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--teal);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-bottom: 18px;
+  }
+
+  .hero-eyebrow span { width: 6px; height: 6px; background: var(--teal); border-radius: 50%; animation: blink 2s infinite; }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+  .hero-title {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(32px, 5vw, 52px);
+    font-weight: 900;
+    line-height: 1.1;
+    color: var(--text-bright);
+  }
+
+  .hero-title .highlight {
+    background: linear-gradient(90deg, var(--accent), #f5c86a);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .hero-sub {
+    color: var(--text-mid);
+    font-size: 15px;
+    font-weight: 300;
+    margin-top: 10px;
+  }
+
+  .hero-divider {
+    width: 48px; height: 3px;
+    background: linear-gradient(90deg, var(--accent), transparent);
+    border-radius: 2px;
+    margin-top: 22px;
+  }
+
+  /* ── Search Section ── */
+  .search-section {
+    position: relative;
+    z-index: 1;
+    margin-bottom: 48px;
+  }
+
+  .search-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 32px 36px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .search-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--accent), transparent);
+    opacity: 0.6;
+  }
+
+  .search-label {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-mid);
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+
+  .search-input-wrap {
+    display: flex;
+    gap: 12px;
+    align-items: stretch;
+  }
+
+  .search-input {
+    flex: 1;
+    background: rgba(255,255,255,0.04) !important;
+    border: 1px solid rgba(255,255,255,0.1) !important;
+    border-radius: 12px !important;
+    color: var(--text-bright) !important;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    padding: 14px 18px !important;
+    transition: border-color 0.25s, box-shadow 0.25s;
+    outline: none;
+  }
+
+  .search-input::placeholder { color: var(--text-dim) !important; }
+
+  .search-input:focus {
+    border-color: rgba(232,168,56,0.45) !important;
+    box-shadow: 0 0 0 3px rgba(232,168,56,0.12) !important;
+    background: rgba(255,255,255,0.06) !important;
+  }
+
+  .search-btn {
+    background: linear-gradient(135deg, var(--accent), #c87d14);
+    border: none;
+    border-radius: 12px;
+    color: #080d14;
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 700;
+    font-size: 14px;
+    padding: 14px 30px;
+    letter-spacing: 0.04em;
+    cursor: pointer;
+    transition: transform 0.2s, box-shadow 0.2s, opacity 0.2s;
+    white-space: nowrap;
+    box-shadow: var(--glow-gold);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .search-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 28px rgba(232,168,56,0.4);
+    opacity: 0.95;
+  }
+
+  .search-btn:active { transform: translateY(0); }
+
+  /* ── Alert ── */
+  .custom-alert {
+    background: rgba(239,68,68,0.1);
+    border: 1px solid rgba(239,68,68,0.3);
+    border-radius: 12px;
+    color: #fca5a5;
+    padding: 14px 18px;
+    font-size: 14px;
+    margin-bottom: 24px;
+  }
+
+  /* ── Results header ── */
+  .results-header {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 28px;
+  }
+
+  .results-label {
+    font-size: 13px;
+    color: var(--text-dim);
+    font-weight: 400;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .results-book-name {
+    font-family: 'Playfair Display', serif;
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--text-bright);
+  }
+
+  .results-book-name em {
+    font-style: italic;
+    color: var(--accent);
+  }
+
+  .results-divider {
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  /* ── Book Grid ── */
+  .books-section {
+    position: relative;
+    z-index: 1;
+    padding-bottom: 80px;
+  }
+
+  /* ── Book Card ── */
+  .book-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+    height: 100%;
+    transition: transform 0.35s cubic-bezier(.22,.68,0,1.2), box-shadow 0.35s ease, border-color 0.3s;
+    cursor: pointer;
+    position: relative;
+  }
+
+  .book-card::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 16px;
+    background: linear-gradient(160deg, rgba(232,168,56,0.05) 0%, transparent 60%);
+    opacity: 0;
+    transition: opacity 0.3s;
+    pointer-events: none;
+  }
+
+  .book-card:hover {
+    transform: translateY(-10px) scale(1.015);
+    box-shadow: 0 24px 60px rgba(0,0,0,0.7), 0 0 0 1px rgba(232,168,56,0.2);
+    border-color: rgba(232,168,56,0.25);
+    background: var(--bg-card-hover);
+  }
+
+  .book-card:hover::after { opacity: 1; }
+
+  .book-img-wrap {
+    position: relative;
+    overflow: hidden;
+    height: 290px;
+  }
+
+  .book-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.5s ease;
+    display: block;
+  }
+
+  .book-card:hover .book-img { transform: scale(1.06); }
+
+  .book-img-overlay {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to top, rgba(8,13,20,0.95) 0%, rgba(8,13,20,0.15) 50%, transparent 100%);
+  }
+
+  .book-body {
+    padding: 16px 18px 20px;
+  }
+
+  .book-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--text-bright);
+    line-height: 1.35;
+    margin-bottom: 6px;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .book-author {
+    font-size: 13px;
+    color: var(--teal);
+    font-weight: 400;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .book-author::before {
+    content: '';
+    display: inline-block;
+    width: 16px; height: 1px;
+    background: var(--teal);
+    opacity: 0.5;
+  }
+
+  /* ── Stagger animation ── */
+  .col-book {
+    opacity: 0;
+    transform: translateY(28px);
+    animation: fadeUp 0.55s ease forwards;
+  }
+
+  @keyframes fadeUp { to { opacity: 1; transform: translateY(0); } }
+
+  /* ── Empty state ── */
+  .empty-state {
+    position: relative;
+    z-index: 1;
+    text-align: center;
+    padding: 80px 0;
+  }
+
+  .empty-icon {
+    font-size: 64px;
+    margin-bottom: 20px;
+    opacity: 0.4;
+  }
+
+  .empty-text {
+    font-family: 'Playfair Display', serif;
+    font-size: 22px;
+    color: var(--text-dim);
+    font-weight: 600;
+  }
+
+  .empty-sub {
+    color: var(--text-dim);
+    font-size: 14px;
+    margin-top: 8px;
+  }
+
+  /* ── Footer ── */
+  .footer {
+    position: relative;
+    z-index: 1;
+    border-top: 1px solid var(--border);
+    padding: 24px 0;
+    text-align: center;
+    color: var(--text-dim);
+    font-size: 13px;
+  }
+
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg-deep); }
+  ::-webkit-scrollbar-thumb { background: #1e3a4a; border-radius: 3px; }
+</style>
+</head>
+
+<body>
+
+<!-- Navbar -->
+<nav class="navbar navbar-expand-lg">
+  <div class="container">
+    <a class="navbar-brand" href="/">
+      <span class="brand-icon">📚</span>
+      BookShelf
+    </a>
+    <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navMenu">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+    <div class="collapse navbar-collapse justify-content-end" id="navMenu">
+      <ul class="navbar-nav gap-1">
+        <li class="nav-item"><a class="nav-link" href="/">Home</a></li>
+        <li class="nav-item"><a class="nav-link active" href="/recommend">Recommend</a></li>
+        <li class="nav-item"><a class="nav-link" href="#">Contact</a></li>
+      </ul>
+    </div>
+  </div>
+</nav>
+
+<!-- Hero -->
+<div class="container hero">
+  <div class="hero-eyebrow"><span></span>AI-Powered Discovery</div>
+  <h1 class="hero-title">Find Your<br><span class="highlight">Next Great Read</span></h1>
+  <p class="hero-sub">Enter a book you love — we'll find titles you'll love just as much.</p>
+  <div class="hero-divider"></div>
+</div>
+
+<!-- Search -->
+<div class="container search-section">
+  <div class="search-card">
+    <div class="search-label">Search by book title</div>
+    <form action="/recommend_books" method="POST">
+      <div class="search-input-wrap">
+        <input
+          name="user_input"
+          type="text"
+          class="form-control search-input"
+          placeholder="e.g. The Alchemist, Atomic Habits, 1984…"
+          autocomplete="off"
+        >
+        <button type="submit" class="search-btn">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          Recommend
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Error -->
+{% if error %}
+<div class="container" style="position:relative;z-index:1">
+  <div class="custom-alert">⚠️ &nbsp;{{ error }}</div>
+</div>
+{% endif %}
+
+<!-- Results -->
+{% if data %}
+<div class="container">
+  <div class="results-header">
+    <div>
+      <div class="results-label">Results for</div>
+      <div class="results-book-name"><em>"{{ searched_book }}"</em></div>
+    </div>
+    <div class="results-divider"></div>
+  </div>
+</div>
+
+<div class="container books-section">
+  <div class="row g-4">
+    {% for i in data %}
+    <div class="col-lg-3 col-md-4 col-sm-6 col-book" style="animation-delay: {{ loop.index0 % 8 * 0.07 }}s">
+      <div class="book-card">
+        <div class="book-img-wrap">
+          <img src="{{ i[2] }}" class="book-img" alt="{{ i[0] }}" loading="lazy">
+          <div class="book-img-overlay"></div>
+        </div>
+        <div class="book-body">
+          <div class="book-title">{{ i[0] }}</div>
+          <div class="book-author">{{ i[1] }}</div>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+{% elif searched_book %}
+<!-- Searched but no results -->
+<div class="container empty-state">
+  <div class="empty-icon">🔍</div>
+  <div class="empty-text">No results found</div>
+  <div class="empty-sub">Try a different title or check the spelling.</div>
+</div>
+
+{% else %}
+<!-- Pre-search idle state -->
+<div class="container empty-state">
+  <div class="empty-icon">📖</div>
+  <div class="empty-text">Start with a book you love</div>
+  <div class="empty-sub">Type a title above and we'll do the rest.</div>
+</div>
+{% endif %}
+
+<!-- Footer -->
+<footer class="footer">
+  <div class="container">Built with ♥ · BookShelf Recommender</div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
